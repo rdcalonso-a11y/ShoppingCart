@@ -1,132 +1,131 @@
 package carritocompra;
 	import java.util.ArrayList;
 
+	/**
+	 * Clase que permite gestionar un carrito de la compra,
+	 * añadir y eliminar productos, calcular precios
+	 * y mostrar el ticket de compra.
+	 *
+	 * @author Raquel De Celis
+	 * @version 1.0
+	 */
+	
 	public class ShoppingCart {
 
-	    // Listas paralelas para guardar los datos de los productos
-	    // (esto se podría mejorar creando una clase Producto, pero así es más simple)
-	    private ArrayList<String> nombres = new ArrayList<>();
-	    private ArrayList<Double> precios = new ArrayList<>();
-	    private ArrayList<String> categorias = new ArrayList<>();
+		// Lista que almacena los objetos de la clase Producto.
+		private ArrayList<Producto> productos = new ArrayList<>();
 
-	    /**
-	     * Añade un producto al carrito.
-	     */
-	    public void agregarProducto(String nombre, double precio, String categoria) {
-	        if (nombre != null && categoria != null) {
-	            nombres.add(nombre);
-	            precios.add(precio);
-	            categorias.add(categoria);
-	        }
-	    }
+		/**
+		 * Añade un producto al carrito si su nombre y categoría no son nulos.
+		 *
+		 * @param nombre Nombre del producto.
+		 * @param precio Precio del producto.
+		 * @param categoria Categoría del producto.
+		 */
+		
+		public void agregarProducto(String nombre, double precio, String categoria) {
+		    if (nombre != null && categoria != null) {
+		        productos.add(new Producto(nombre, precio, categoria));
+		    }
+		}
+		/**
+		 * Elimina todos los productos que coincidan con el nombre indicado,
+		 * sin distinguir entre mayúsculas y minúsculas.
+		 *
+		 * @param nombre Nombre del producto que se desea eliminar.
+		 */
+		public void eliminarProductoPorNombre(String nombre) {
+		    if (nombre == null) {
+		        return;
+		    }
 
-	    /**
-	     * Elimina del carrito todos los productos que tengan ese nombre.
-	     */
-	    public void eliminarProductoPorNombre(String nombre) {
-	        if (nombre == null) {
-	            return;
-	        }
+		    productos.removeIf(producto ->
+		        nombre.equalsIgnoreCase(producto.getNombre()));
+		}
 
-	        for (int i = 0; i < nombres.size(); i++) {
-	            String nombreActual = nombres.get(i);
-	            if (nombre.equalsIgnoreCase(nombreActual)) {
-	                // Eliminamos en las tres listas el elemento de la misma posición
-	                nombres.remove(i);
-	                precios.remove(i);
-	                categorias.remove(i);
-	                i--; // para no saltarnos ningún elemento
-	            }
-	        }
-	    }
+		/**
+		 * Calcula el precio total de los productos utilizando Streams.
+		 *
+		 * @return Precio total del carrito.
+		 */
+		public double calcularTotal() {
+		    return productos.stream()
+		            .mapToDouble(Producto::getPrecio)
+		            .sum();
+		}
 
-	    /**
-	     * Calcula el precio total de todos los productos del carrito.
-	     */
-	    public double calcularTotal() {
-	        double total = 0;
+		/**
+		 * Filtra los productos por categoría y suma sus precios utilizando Streams.
+		 *
+		 * @param categoriaBuscada Categoría que se desea consultar.
+		 * @return Precio total de los productos de esa categoría.
+		 */
+		public double calcularTotalPorCategoria(String categoriaBuscada) {
+		    if (categoriaBuscada == null) {
+		        return 0;
+		    }
 
-	        for (int i = 0; i < precios.size(); i++) {
-	            Double precio = precios.get(i);
-	            if (precio != null) {
-	                total = total + precio;
-	            }
-	        }
+		    return productos.stream()
+		            .filter(producto -> producto.getCategoria()
+		                    .equalsIgnoreCase(categoriaBuscada))
+		            .mapToDouble(Producto::getPrecio)
+		            .sum();
+		}
 
-	        return total;
-	    }
+		/**
+		 * Busca la posición del producto más caro del carrito.
+		 *
+		 * @return Índice del producto más caro o -1 si el carrito está vacío.
+		 */
+		public int buscarIndiceProductoMasCaro() {
+		    if (productos.isEmpty()) {
+		        return -1;
+		    }
 
-	    /**
-	     * Calcula el precio total de los productos de una categoría concreta.
-	     */
-	    public double calcularTotalPorCategoria(String categoriaBuscada) {
-	        double total = 0;
+		    int indiceMasCaro = 0;
 
-	        if (categoriaBuscada == null) {
-	            return 0;
-	        }
+		    for (int i = 1; i < productos.size(); i++) {
+		        if (productos.get(i).getPrecio() >
+		                productos.get(indiceMasCaro).getPrecio()) {
+		            indiceMasCaro = i;
+		        }
+		    }
 
-	        for (int i = 0; i < categorias.size(); i++) {
-	            String categoriaActual = categorias.get(i);
-	            Double precioActual = precios.get(i);
+		    return indiceMasCaro;
+		}
 
-	            if (categoriaActual != null &&
-	                categoriaActual.equalsIgnoreCase(categoriaBuscada)) {
+		/**
+		 * Muestra por pantalla los productos del carrito y su precio total.
+		 */
+		public void mostrarTicket() {
+		    System.out.println("===== CARRITO DE LA COMPRA =====");
 
-	                total = total + precioActual;
-	            }
-	        }
+		    for (int i = 0; i < productos.size(); i++) {
+		        mostrarProducto(i);
+		    }
 
-	        return total;
-	    }
+		    System.out.println("--------------------------------");
+		    System.out.println("TOTAL: " + calcularTotal() + " €");
+		    System.out.println("================================");
+		}
+		/**
+		 * Muestra el nombre, precio y categoría de un producto.
+		 *
+		 * @param indice Posición del producto en la lista.
+		 */
+		private void mostrarProducto(int indice) {
+		    Producto producto = productos.get(indice);
 
-	    /**
-	     * Devuelve el índice del producto más caro del carrito.
-	     * Si el carrito está vacío, devuelve -1.
-	     */
-	    public int buscarIndiceProductoMasCaro() {
-	        if (precios.isEmpty()) {
-	            return -1;
-	        }
-
-	        int indiceMasCaro = 0;
-	        double precioMasAlto = precios.get(0);
-
-	        for (int i = 1; i < precios.size(); i++) {
-	            Double precioActual = precios.get(i);
-	            if (precioActual > precioMasAlto) {
-	                precioMasAlto = precioActual;
-	                indiceMasCaro = i;
-	            }
-	        }
-
-	        return indiceMasCaro;
-	    }
-
-	    /**
-	     * Muestra por pantalla el ticket del carrito.
-	     */
-	    public void mostrarTicket() {
-	        System.out.println("===== CARRITO DE LA COMPRA =====");
-
-	        for (int i = 0; i < nombres.size(); i++) {
-	            String nombre = nombres.get(i);
-	            Double precio = precios.get(i);
-	            String categoria = categorias.get(i);
-
-	            System.out.println((i + 1) + ". " + nombre
-	                    + " - " + precio + " €"
-	                    + " (" + categoria + ")");
-	        }
-
-	        System.out.println("--------------------------------");
-	        System.out.println("TOTAL: " + calcularTotal() + " €");
-	        System.out.println("================================");
-	    }
-
-	    /**
-	     * Método main de prueba.
-	     */
+		    System.out.println((indice + 1) + ". " 
+		            + producto.getNombre()
+		            + " - " + producto.getPrecio() + " €"
+		            + " (" + producto.getCategoria() + ")");
+		}
+		/**
+		 * Comprueba el funcionamiento del carrito mediante productos de ejemplo.
+		 *
+		 * @param args Argumentos de la línea de comandos.
+		 */
 	    public static void main(String[] args) {
 
 	    	ShoppingCart carrito = new ShoppingCart();
@@ -147,9 +146,11 @@ package carritocompra;
 	        // Buscamos el producto más caro
 	        int indiceMasCaro = carrito.buscarIndiceProductoMasCaro();
 	        if (indiceMasCaro != -1) {
+	            Producto producto = carrito.productos.get(indiceMasCaro);
+
 	            System.out.println("Producto más caro: "
-	                    + carrito.nombres.get(indiceMasCaro)
-	                    + " (" + carrito.precios.get(indiceMasCaro) + " €)");
+	                    + producto.getNombre()
+	                    + " (" + producto.getPrecio() + " €)");
 	        }
 
 	        // Ejemplo de eliminación
@@ -161,5 +162,3 @@ package carritocompra;
 	        carrito.mostrarTicket();
 	    }
 	}
-
-
